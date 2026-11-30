@@ -84,7 +84,8 @@ class Pixera:
             params = [param.strip() for param in params]
 
             # Create and return the dictionary
-            return {params[i]: message[i] for i in range(len(params))}
+            # Optional parameters left as None are omitted from the request
+            return {params[i]: message[i] for i in range(len(params)) if message[i] is not None}
         
     def parse_data(self, data, verbose=False):
         def parse_to_json(data):
@@ -240,7 +241,7 @@ class Pixera:
         # Create or update params dictionary based on provided lists
         if params is not None and message is not None:
             try:
-                params_dict = {params[i]: message[i] for i in range(len(params))}
+                params_dict = {params[i]: message[i] for i in range(len(params)) if message[i] is not None}
             except IndexError:
                 if verbose:
                     print("Error: 'message' list is shorter than 'params' list.")

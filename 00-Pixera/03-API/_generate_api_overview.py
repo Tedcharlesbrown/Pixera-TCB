@@ -113,10 +113,20 @@ def api_table(api_data):
 
 
 
-def generate_api_overview(api_data, output_path):
+def read_api_revision(version_directory):
+    # The JSON carries no revision number; the Pixera docs exported next to it do.
+    docs = os.path.join(version_directory, "docs")
+    revisions = [int(m.group(1)) for m in (re.match(r"pixera_api_plain_rev(\d+)\.txt$", n) for n in os.listdir(docs)) if m]
+    return max(revisions) if revisions else None
+
+
+def generate_api_overview(api_data, output_path, revision=None):
     overview_content = api_table(api_data)
+    prefix = readme_prefix
+    if revision is not None:
+        prefix = re.sub(r"revision \d+ of the API", f"revision {revision} of the API", prefix)
     with open(output_path, 'w') as md_file:
-        md_file.write(readme_prefix)
+        md_file.write(prefix)
         md_file.write(overview_content)
 
 def create_dictionary(json_data):
@@ -193,5 +203,5 @@ if __name__ == "__main__":
     version_directory = './'
     json_data = read_api_json(version_directory)
     data = create_dictionary(json_data)
-    generate_api_overview(data, "_api_overview.md")
+    generate_api_overview(data, "_api_overview.md", read_api_revision(version_directory))
     print("API Overview generated successfully.")
