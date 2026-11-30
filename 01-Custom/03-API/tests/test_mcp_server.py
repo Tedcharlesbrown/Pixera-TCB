@@ -166,7 +166,7 @@ def test_transport_cues_and_layers(mock):
 def test_screens_and_resources(mock):
     server = server_for(mock)
     screens = run(server, "pixera_screens")["screens"]
-    assert screens[0]["name"] == "D-Wall" and screens[0]["contentResolution"] == [7680, 1080]
+    assert screens[0]["name"] == "Main Wall" and screens[0]["contentResolution"] == [3840, 2160]
     tree = run(server, "pixera_resources")
     show = tree["folders"][0]["folders"][0]
     assert show["name"] == "Show" and [r["name"] for r in show["resources"]] == ["Intro.mov", "Loop.mov"]

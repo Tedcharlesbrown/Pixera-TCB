@@ -47,8 +47,8 @@ class MockPixera:
         self.show_tl = self._new("timeline", name="Show", fps=30.0, transport=3, frame=0, layers=[wall_a, wall_b], cues=cues)
         self.loop_tl = self._new("timeline", name="Loop", fps=25.0, transport=1, frame=50, layers=[], cues=[])
         self.timelines = [self.show_tl, self.loop_tl]
-        self.screens = [self._new("screen", name="D-Wall", position={"x": 0.0, "y": 2.5, "z": -4.0},
-                                  resolution=[7680, 1080], visible=True, blackout=False)]
+        self.screens = [self._new("screen", name="Main Wall", position={"x": 0.0, "y": 2.5, "z": -4.0},
+                                  resolution=[3840, 2160], visible=True, blackout=False)]
 
     def _obj(self, params, kind):
         handle = params.get("handle")
