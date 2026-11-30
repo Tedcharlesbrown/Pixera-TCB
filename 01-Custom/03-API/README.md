@@ -61,9 +61,57 @@ output = pixera.send(["Pixera.Utility.outputDebug", ["message"], ["Hello from Py
 print(output)
 ```
 
+#### Name clashes (revision 513)
+A few names exist in more than one Pixera namespace. The first keeps its usual place and the others sit under their namespace:
+```
+api.Screen.getName(handle)                     # Pixera.Screens.Screen
+api.Direct.Screen.setPosition(handle, x, y, z) # Pixera.Direct.Screen (also Direct.Perspective, Direct.Projector, Direct.Param)
+api.PreviewCameras.getPreviewCameraAsJsonString()
+```
+Optional parameters Pixera added in newer revisions default to `None` and are left out of the request, so older calls such as `api.Layer.setOpacity(handle, 0.5)` keep working.
+
+### MCP server
+PixeraPy includes an MCP server so Claude (or any MCP client) can drive Pixera.
+
+```
+pip install "PixeraPy[mcp]"
+pixerapy-mcp --host 127.0.0.1 --port 1400
+```
+
+Pixera needs a **JSON/TCP** API access point on `--port` (default 1400). The Control module export also uses Pixera Control's web socket on `--control-port` (default 1338, same as Pixera-Sync).
+
+Claude Desktop (`claude_desktop_config.json`) or Claude Code (`.mcp.json`):
+```json
+{
+  "mcpServers": {
+    "pixera": {
+      "command": "pixerapy-mcp",
+      "args": ["--host", "127.0.0.1", "--port", "1400"],
+      "env": { "PIXERA_MCP_READ_ONLY": "1" }
+    }
+  }
+}
+```
+Remove `PIXERA_MCP_READ_ONLY` to allow playback and layer changes. Read-only mode refuses transport, cues, layer changes, Control module calls and any API call whose name does not start with `get`, `is` or `has`.
+
+| Tool | What it does |
+| --- | --- |
+| `pixera_status` | Connection check, live vs bundled API revision, timeline names |
+| `pixera_api_search` / `pixera_api_describe` | Search and read the full revision 513 API offline |
+| `pixera_call` | Call any of the 981 API methods, or a Control module function |
+| `pixera_timelines` / `pixera_timeline` | Timelines, layers, clips and cues |
+| `pixera_transport` | Play, pause, stop, toggle, next/previous cue, go to a time |
+| `pixera_apply_cue` | Run a cue by name or number (`3`, `1.2.3`), with optional blend |
+| `pixera_layer` | Read or set a layer's opacity, volume and mute, with fade |
+| `pixera_screens` | Screens with position, rotation, size, resolution, blackout |
+| `pixera_resources` | Resource folder tree |
+| `pixera_export_control_modules` | Download every Control module's Lua into a new timestamped folder. Read-only towards Pixera: nothing is pushed back and nothing is deleted |
+
+Tests (against a mock Pixera, not a live system): `pip install -e ".[mcp]" pytest websockets && pytest tests`
 
 #### Update Log
 ```
+v0.513.0 - Pixera API revision 513 (981 calls), MCP server (pixerapy-mcp), Control module export
 v0.381.3 - Fixes error where default IP was not changing
 v0.381.2 - Revised the parsing of incoming data, offers option for raw output
 v0.381.1 - Pixera API revision 381 (Pixera 2.0.40)

@@ -11,8 +11,9 @@ from setuptools import setup, find_packages
 
 setup(
     name='PixeraPy',
-    version='0.461.1',
+    version='0.513.0',
     packages=find_packages(),
+    package_data={'PixeraPy': ['pixera_api.json']},
     description='Python package for AVStumpfl, Pixera API',
     long_description=open('README.md').read(),
     long_description_content_type='text/markdown',
@@ -23,6 +24,13 @@ setup(
     install_requires=[
         "requests"
     ],
+    extras_require={
+        # MCP server: pip install "PixeraPy[mcp]"  ->  pixerapy-mcp
+        'mcp': ["mcp>=1.10", "websocket-client"],
+    },
+    entry_points={
+        'console_scripts': ['pixerapy-mcp=PixeraPy.mcp_server:main'],
+    },
     classifiers=[
         'Programming Language :: Python :: 3',
         'License :: OSI Approved :: MIT License',
