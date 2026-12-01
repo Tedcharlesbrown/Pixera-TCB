@@ -1,0 +1,10 @@
+__pycache__/
+*.DS_Store
+*.egg-info/
+pixerapy/dist/
+pixerapy/build/
+pixerapy/testing.py
+pixera-sync/Modules/
+pixera_control_export/
+# AV Stumpfl's own files stay out of this repo
+pixera_api.json

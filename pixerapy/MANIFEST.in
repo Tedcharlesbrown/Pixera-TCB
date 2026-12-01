@@ -1,0 +1,2 @@
+include README.md LICENSE.txt
+include PixeraPy/pixera_api_index.json
