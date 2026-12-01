@@ -21,9 +21,7 @@ setup(
     author='Ted Charles Brown',
     author_email='tedcharlesbrown@gmail.com',
     license='MIT',
-    install_requires=[
-        "requests"
-    ],
+    install_requires=[],
     extras_require={
         # MCP server: pip install "PixeraPy[mcp]"  ->  pixerapy-mcp
         'mcp': ["mcp>=1.10", "websocket-client"],
@@ -36,5 +34,5 @@ setup(
         'License :: OSI Approved :: MIT License',
         'Operating System :: OS Independent',
     ],
-    python_requires='>=3.6',
+    python_requires='>=3.8',
 )

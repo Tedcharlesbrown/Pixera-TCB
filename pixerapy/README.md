@@ -12,7 +12,7 @@ JSON/TCP is used by PixeraPy and must also be set as an API access point in PIXE
 
 #### Via PyPi (Recommended)
 ```
-from PixeraPy import Pixera, API
+from PixeraPy import Pixera, API, PixeraError
 ip = "127.0.0.1"  # Replace with your Pixera system's IP address
 port = 1400  # Replace with your Pixera system's port if different
 
@@ -60,6 +60,30 @@ for screen in screens:
 output = pixera.send(["Pixera.Utility.outputDebug", ["message"], ["Hello from Python!"]], verbose=True)
 print(output)
 ```
+
+#### Connections, errors and events
+```
+from PixeraPy import Pixera, PixeraError
+
+# One connection for many calls (otherwise every call opens and closes its own)
+with Pixera(ip, port) as px:
+    names = px.call("Pixera.Timelines.getTimelineNames")          # dict-style params, or
+    rev = px.send(api.getApiRevision())                           # the API helpers as before
+
+    if px.has_function("Pixera.LiveSystems.MultiUserMember.getState"):
+        ...
+
+    for event in px.poll_events(timeout=0.5):   # messages Pixera sent that were not replies
+        print(event)
+
+try:
+    pixera.call("Pixera.Utility.doesNotExist")
+except PixeraError as e:
+    print(e.code, e.data)   # 125, {"_pixc": {"type": 125, "typeName": "Exception"}}
+```
+Pixera reports most failures not as a JSON-RPC error but as a result of `{"_pixc": {"typeName": "Exception"}}`. PixeraPy raises `PixeraError` for both. Functions documented as returning nothing may still return `1`.
+
+Replies are read by their `pxr1` size header (JSON/TCP) or the `0xPX` delimiter (JSON/TCP(dl)), so long replies arrive whole. No third-party packages are needed.
 
 #### Name clashes (revision 513)
 A few names exist in more than one Pixera namespace. The first keeps its usual place and the others sit under their namespace:
@@ -120,6 +144,12 @@ This rewrites `PixeraPy/api_functions.py` and `PixeraPy/pixera_api_index.json`. 
 #### Update Log
 ```
 v0.513.0 - Pixera API revision 513 (981 calls), MCP server (pixerapy-mcp), Control module export
+           New client: replies read by pxr1 header / 0xPX delimiter (long replies were cut off before),
+           PixeraError on JSON-RPC errors and on Pixera's _pixc Exception results, keep_alive and
+           `with` connections, call() with a params dict, has_function(), poll_events(), per-call
+           protocol/port no longer changes the default, raw_output returns the reply as a dict,
+           no dependencies (requests dropped). Thanks to Paul (MrZapp-LM) for finding and writing
+           up the reply framing and _pixc exception behaviour on a live PIXERA 26.1.
 v0.381.3 - Fixes error where default IP was not changing
 v0.381.2 - Revised the parsing of incoming data, offers option for raw output
 v0.381.1 - Pixera API revision 381 (Pixera 2.0.40)

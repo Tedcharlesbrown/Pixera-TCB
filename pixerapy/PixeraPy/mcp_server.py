@@ -15,17 +15,15 @@
 #   PIXERA_API_JSON        your Pixera install's pixera_api.json, for documentation text
 
 import argparse
-import itertools
 import json
 import os
 import re
-import socket
-import struct
 import threading
 from importlib import resources
 from typing import Any, Optional
 
 from .control_export import DEFAULT_CONTROL_PORT, export_control_modules
+from .pixera import Pixera, PixeraError as _PixeraCallError
 
 DEFAULT_PORT = 1400
 
@@ -127,70 +125,25 @@ class Catalog:
 #                               JSON/TCP client                                #
 # ---------------------------------------------------------------------------- #
 class PixeraClient:
-    """JSON-RPC over Pixera's JSON/TCP access point ('pxr1' + 4-byte little-endian size)."""
+    """The MCP server's connection: one kept-alive PixeraPy JSON/TCP client."""
 
     def __init__(self, host="127.0.0.1", port=DEFAULT_PORT, timeout=10):
         self.host, self.port, self.timeout = host, port, timeout
-        self._sock = None
+        self._pixera = Pixera(host, port, protocol="TCP", timeout=timeout, keep_alive=True)
         self._lock = threading.Lock()
-        self._ids = itertools.count(1)
 
     def close(self):
-        if self._sock is not None:
-            try:
-                self._sock.close()
-            finally:
-                self._sock = None
-
-    def _connect(self):
-        self._sock = socket.create_connection((self.host, self.port), timeout=self.timeout)
-
-    def _recv_exact(self, n):
-        data = b""
-        while len(data) < n:
-            chunk = self._sock.recv(n - len(data))
-            if not chunk:
-                raise ConnectionError("Pixera closed the connection")
-            data += chunk
-        return data
-
-    def _read_reply(self):
-        head = self._recv_exact(4)
-        if head == b"pxr1":
-            size = struct.unpack("<I", self._recv_exact(4))[0]
-            return json.loads(self._recv_exact(size).decode("utf-8"))
-        # No header: read until the buffer parses as one JSON object.
-        data = head
-        while True:
-            try:
-                return json.loads(data.decode("utf-8"))
-            except (ValueError, UnicodeDecodeError):
-                data += self._sock.recv(4096)
+        self._pixera.close()
 
     def call(self, method, params=None):
-        payload = {"jsonrpc": "2.0", "id": next(self._ids), "method": method}
-        if params:
-            payload["params"] = {k: v for k, v in params.items() if v is not None}
-        body = json.dumps(payload).encode("utf-8")
-        frame = b"pxr1" + struct.pack("<I", len(body)) + body
         with self._lock:
-            for attempt in (1, 2):
-                try:
-                    if self._sock is None:
-                        self._connect()
-                    self._sock.sendall(frame)
-                    reply = self._read_reply()
-                    break
-                except (OSError, ConnectionError) as e:
-                    self.close()
-                    if attempt == 2:
-                        raise PixeraError(f"Cannot reach Pixera JSON/TCP at {self.host}:{self.port} ({e}). "
-                                          "Check that a JSON/TCP API access point is enabled on that port.") from e
-        if "error" in reply and reply["error"] is not None:
-            err = reply["error"]
-            message = err.get("message", err) if isinstance(err, dict) else err
-            raise PixeraError(f"{method}: {message}")
-        return reply.get("result")
+            try:
+                return self._pixera.call(method, params)
+            except _PixeraCallError as e:
+                raise PixeraError(str(e)) from e
+            except (OSError, ConnectionError) as e:
+                raise PixeraError(f"Cannot reach Pixera JSON/TCP at {self.host}:{self.port} ({e}). "
+                                  "Check that a JSON/TCP API access point is enabled on that port.") from e
 
 
 # ---------------------------------------------------------------------------- #
